@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Barışalım mı? ❤️</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(45deg, #ff9a9e, #fad0c4, #ffd1ff, #a18cd1);
+            background-size: 400% 400%;
+            animation: gradientBG 10s ease infinite;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden; /* Asla scroll çıkmasın */
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: none;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            width: 100%;
+        }
+
+        h1 {
+            color: #d63384;
+            font-size: 2rem;
+            margin-bottom: 30px;
+            text-shadow: 0 2px 4px rgba(255,255,255,0.5);
+            pointer-events: none; /* Yazıya tıklanmasın */
+        }
+
+        .buttons {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            width: 100%;
+            height: 100vh; /* Tüm ekranı referans al */
+            justify-content: center;
+        }
+
+        button {
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            white-space: nowrap;
+            transition: all 0.1s;
+        }
+
+        #yesBtn {
+            background-color: #ff4d6d;
+            color: white;
+            z-index: 100; /* Her zaman en üstte */
+            position: absolute; /* Ortalamak için */
+        }
+        
+        #noBtn {
+            background-color: #fff;
+            color: #ff4d6d;
+            border: 3px solid #ff4d6d;
+            position: absolute; /* Özgürce gezsin */
+            z-index: 90;
+            top: 60%; /* Başlangıç konumu */
+        }
+
+        /* Başarılı ekranı */
+        #successCard {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 40px;
+            border-radius: 20px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 9999;
+            width: 80%;
+        }
+        
+        #successCard img {
+            width: 100%;
+            max-width: 200px;
+            border-radius: 10px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container" id="gameScreen">
+        <h1>Seni üzdüğüm için özür dilerim...<br>Barışalım mı? 🥺</h1>
+        
+        <div class="buttons">
+            <button id="yesBtn" onclick="sayYes()">EVET ❤️</button>
+            <button id="noBtn" onclick="moveButton(event)" ontouchstart="moveButton(event)">HAYIR</button>
+        </div>
+    </div>
+
+    <div id="successCard">
+        <img src="https://media.tenor.com/gUiu1zyxfzYAAAAi/bear-kiss-bear-kisses.gif" alt="Mutlu">
+        <h1 style="margin-top:20px; font-size: 2.5rem;">YAŞASIN! ❤️</h1>
+    </div>
+
+    <canvas id="confetti-canvas" style="position:fixed; top:0; left:0; pointer-events:none; z-index:999;"></canvas>
+
+<script>
+    const yesBtn = document.getElementById('yesBtn');
+    const noBtn = document.getElementById('noBtn');
+    const gameScreen = document.getElementById('gameScreen');
+    const successCard = document.getElementById('successCard');
+
+    let noTexts = ["Emin misin?", "Yapma...", "Çok üzülürüm", "Pişman olursun", "Son kararın mı?", "Ağlarım...", "Lütfen...", "Kırma beni"];
+    let clickCount = 0;
+    let yesScale = 1; // Evet butonunun büyüme katsayısı
+
+    function moveButton(event) {
+        if(event) event.preventDefault(); // Tıklama işlevini iptal et (sadece kaçsın)
+
+        clickCount++;
+
+        // 1. YAZIYI DEĞİŞTİR
+        if(clickCount <= noTexts.length){
+            noBtn.innerText = noTexts[clickCount - 1];
+        } else {
+            noBtn.innerText = noTexts[Math.floor(Math.random() * noTexts.length)];
+        }
+
+        // 2. EVET BUTONUNU DEVASA BÜYÜT
+        yesScale += 0.5; // Her seferinde 0.5 kat büyüsün (Hızlı büyüme)
+        yesBtn.style.transform = `scale(${yesScale})`;
+
+        // Eğer buton çok büyürse ekranı kapla ve tıklamayı garanti et
+        if (yesScale > 4) {
+             yesBtn.style.width = "100vw";
+             yesBtn.style.height = "100vh";
+             yesBtn.style.borderRadius = "0";
+             yesBtn.style.fontSize = "3rem";
+             yesBtn.style.display = "flex";
+             yesBtn.style.justifyContent = "center";
+             yesBtn.style.alignItems = "center";
+             yesBtn.innerText = "EVET ❤️ (Başka şansın yok)";
+             
+             // Hayır butonunu gizle artık
+             noBtn.style.display = "none";
+             return; 
+        }
+
+        // 3. HAYIR BUTONUNU EKRAN İÇİNDE TUT (Sıkı Matematik)
+        
+        // Ekran boyutlarını al
+        const winW = window.innerWidth;
+        const winH = window.innerHeight;
+        
+        // Buton boyutlarını al
+        const btnW = noBtn.offsetWidth;
+        const btnH = noBtn.offsetHeight;
+
+        // Güvenli alan (Kenarlardan 20px içeride kalsın)
+        const margin = 20;
+
+        // Gidebileceği Maksimum X ve Y (Ekran boyutu - Buton boyutu - Margin)
+        const maxX = winW - btnW - margin;
+        const maxY = winH - btnH - margin;
+
+        // Rastgele bir konum seç ama margin sınırından başlasın
+        let randomX = Math.random() * (maxX - margin) + margin;
+        let randomY = Math.random() * (maxY - margin) + margin;
+
+        // Eksi değer çıkarsa düzelt (Ekranın soluna veya tepesine kaçmasın)
+        if (randomX < margin) randomX = margin;
+        if (randomY < margin) randomY = margin;
+        
+        // Eğer sağdan veya alttan taşıyorsa düzelt
+        if (randomX + btnW > winW) randomX = winW - btnW - margin;
+        if (randomY + btnH > winH) randomY = winH - btnH - margin;
+
+        // Pozisyonu uygula
+        noBtn.style.left = `${randomX}px`;
+        noBtn.style.top = `${randomY}px`;
+    }
+
+    function sayYes() {
+        gameScreen.style.display = 'none';
+        successCard.style.display = 'flex';
+        startConfetti();
+    }
+
+    // --- KONFETİ EFEKTİ ---
+    const canvas = document.getElementById("confetti-canvas");
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    let confetti = [];
+    const confettiColors = ['#ff4d6d', '#d63384', '#ff9a9e', '#ffd1ff', '#FFF'];
+
+    function startConfetti() {
+        for (let i = 0; i < 150; i++) {
+            confetti.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                color: confettiColors[Math.floor(Math.random() * confettiColors.length)],
+                size: Math.random() * 8 + 4,
+                speed: Math.random() * 4 + 2,
+                angle: Math.random() * 360
+            });
+        }
+        animateConfetti();
+    }
+
+    function animateConfetti() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        confetti.forEach((p, index) => {
+            p.y += p.speed;
+            p.angle += 2;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.angle * Math.PI / 180);
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+            ctx.restore();
+            if (p.y > canvas.height) confetti[index].y = -10;
+        });
+        requestAnimationFrame(animateConfetti);
+    }
+</script>
+</body>
+</html>
